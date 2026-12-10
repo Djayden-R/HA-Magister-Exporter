@@ -1,9 +1,9 @@
 from ics import Calendar, Event
-import uuid
 from pathlib import Path
 import logging
 
 logger = logging.getLogger(__name__)
+
 
 def calendar_to_ics(calendar: dict[str, list]) -> Calendar:
     ics_calendar = Calendar()
@@ -11,7 +11,7 @@ def calendar_to_ics(calendar: dict[str, list]) -> Calendar:
     for event in calendar["Items"]:
         e = Event()
         e.name = event.get("Omschrijving", None)
-        
+
         if not e.name or e.name == "flex":
             continue
 
@@ -29,8 +29,9 @@ def calendar_to_ics(calendar: dict[str, list]) -> Calendar:
         e.location = location_str
 
         ics_calendar.events.add(e)
-    
+
     return ics_calendar
+
 
 def save_ics_file(ics_calendar: Calendar, base_path: Path, name: str):
     file_path = base_path / name
@@ -39,12 +40,13 @@ def save_ics_file(ics_calendar: Calendar, base_path: Path, name: str):
     with open(file_path, 'w') as ics_file:
         ics_file.writelines(ics_calendar.serialize_iter())
 
+
 def read_ics_file(base_path: Path, name: str) -> Calendar:
     file_path = base_path / name
 
     with open(file_path, 'r') as ics_file:
         file_content = ics_file.read()
-    
+
     calendar = Calendar(file_content)
 
     return calendar

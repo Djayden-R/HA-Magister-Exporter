@@ -4,7 +4,7 @@ from fetch_magister import fetch_magister_calendar, fetch_magister_token
 from pathlib import Path
 from playwright.async_api import async_playwright
 import asyncio
-from ics_manager import calendar_to_ics, save_ics_file, read_ics_file
+from ics_manager import calendar_to_ics, save_ics_file
 import http.server
 from http.server import SimpleHTTPRequestHandler
 import socket
@@ -14,10 +14,11 @@ PROGRAM_PATH = Path("/usr/src/app")
 OPTIONS_FILE_PATH = Path("/data/options.json")
 CALENDAR_FOLDER = PROGRAM_PATH / "calendars"
 
+
 class HTTPHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=CALENDAR_FOLDER, **kwargs)
-    
+
     # Prevent scrapers from finding names of calendars
     def list_directory(self, path):
         self.send_error(404)
@@ -27,15 +28,15 @@ class HTTPHandler(SimpleHTTPRequestHandler):
 def set_logging_mode(logging_mode_str: str):
     global logger
     logging_map = {
-        "debug":logging.DEBUG,
+        "debug": logging.DEBUG,
         "info": logging.INFO,
         "warning": logging.WARNING,
         "error": logging.ERROR
      }
-    
+
     logging_mode = logging_map.get(logging_mode_str, None)
     if not logging_mode:
-        raise ValueError(f"Logging mode not defined")
+        raise ValueError("Logging mode not defined")
     logging.basicConfig(level=logging_mode)
     logger = logging.getLogger(__name__)
 
@@ -46,6 +47,7 @@ def get_ip():
     ip = s.getsockname()[0]
     s.close()
     return ip
+
 
 IP_ADRESS = get_ip()
 
@@ -79,7 +81,7 @@ def get_user_info(username: str):
         if user_info:
             token = user_info.get("token", None)
             user_id = user_info.get("user_id", None)
-            
+
     return token, user_id
 
 
@@ -96,7 +98,7 @@ def save_user_info(username: str, token: str, user_id: str):
             if content != "":
                 data = json.loads(content)
 
-    with open(token_path, 'w') as f: 
+    with open(token_path, 'w') as f:
         data[username] = {"token": token, "user_id": user_id}
         json.dump(data, f, indent=2)
 
@@ -116,7 +118,7 @@ async def main():
     if not CALENDAR_FOLDER.exists():
         CALENDAR_FOLDER.mkdir(parents=True, exist_ok=True)
         logger.debug(f"Created folder: {CALENDAR_FOLDER}")
-    
+
     start_http_server()
 
     if not credentials_list:
@@ -136,9 +138,9 @@ async def main():
                 logger.error(f"Invalid credentials found (name={name}, username={username}, password={password})")
                 continue
             if not uuid:
-                logger.error(f"You must set a uuid for every credential")
+                logger.error("You must set a uuid for every credential")
                 continue
-            
+
             token, user_id = get_user_info(username)
 
             calendar = None
@@ -146,7 +148,7 @@ async def main():
             if token and user_id:
                 logger.debug("Token found in tokens.json")
                 calendar = fetch_magister_calendar(base_url, user_id, token, days_to_fetch)
-        
+
             if not (token and user_id) or not calendar:
                 logger.debug("Fetching token...")
                 async with async_playwright() as playwright:
@@ -156,9 +158,9 @@ async def main():
                     else:
                         logger.error(f"Failed to fetch token for {username}")
                         continue
-            
+
             save_user_info(username, token, user_id)
-            
+
             calendar = fetch_magister_calendar(base_url, user_id, token, days_to_fetch)
 
             if not calendar:
